@@ -59,8 +59,9 @@ jobs:
 
           rsync -av --from0 \
             --files-from="$FILES" \
+            -exclude=".gitkeep" \
             -e "ssh" \
-            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
+            inbox/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
 
           git fetch origin "$BRANCH"
           git checkout -B "$BRANCH" "origin/$BRANCH"
