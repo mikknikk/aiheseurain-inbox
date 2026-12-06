@@ -1,0 +1,91 @@
+name: Transfer incoming files
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'inbox/**'
+
+permissions:
+  contents: write
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Transfer and remove delivered files
+        env:
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
+          SOURCE_SHA: ${{ github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILES="$RUNNER_TEMP/new-files"
+
+          git diff --diff-filter=A --name-only -z \
+            "$BEFORE_SHA" "$SOURCE_SHA" -- inbox/ > "$FILES"
+
+          if [ ! -s "$FILES" ]; then
+            echo "No new files to transfer."
+            exit 0
+          fi
+
+          ssh "$REMOTE_USER@$REMOTE_HOST" \
+            "mkdir -p '$REMOTE_PATH'"
+
+          rsync -av --from0 \
+            --files-from="$FILES" \
+            -e "ssh" \
+            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
+
+          git fetch origin "$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+
+          REMOVED=0
+
+          while IFS= read -r -d '' FILE; do
+            if ! git cat-file -e "HEAD:$FILE" 2>/dev/null; then
+              continue
+            fi
+
+            SOURCE_BLOB=$(git rev-parse "$SOURCE_SHA:$FILE")
+            CURRENT_BLOB=$(git rev-parse "HEAD:$FILE")
+
+            if [ "$SOURCE_BLOB" = "$CURRENT_BLOB" ]; then
+              git rm -- "$FILE"
+              REMOVED=1
+            fi
+          done < "$FILES"
+
+          if [ "$REMOVED" -eq 1 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email \
+              "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git commit -m "Remove successfully transferred files"
+            git push origin "$BRANCH"
+          fi
