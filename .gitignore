@@ -1,0 +1,4 @@
+/apps
+/logs
+/inbox/*
+!/inbox/.gitkeep
