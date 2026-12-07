@@ -1,4 +1,3 @@
-yaml
 name: Transfer files to external server
 
 on:
