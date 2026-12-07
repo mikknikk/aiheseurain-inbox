@@ -1,4 +1,4 @@
-/apps
-/logs
 /inbox/*
 !/inbox/.gitkeep
+/public/feeds
+!/public/feeds/.gitkeep
