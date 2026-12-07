@@ -1,15 +1,23 @@
-
-name: Transfer incoming files
+yaml
+name: Transfer files to external server
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'inbox/**'
 
 permissions:
   contents: write
+
+# Directories are relative to the repository root.
+# New files are transferred recursively, including files in subdirectories.
+env:
+  TRANSFER_AND_DELETE_SOURCE: |
+    inbox
+
+  TRANSFER_AND_KEEP_SOURCE: |
+    public
+    scripts
 
 jobs:
   transfer:
@@ -43,42 +51,64 @@ jobs:
         run: |
           set -euo pipefail
 
-          FILES="$RUNNER_TEMP/new-files"
-          RELATIVE_FILES="$RUNNER_TEMP/relative-files"
+          NEW_FILES="$RUNNER_TEMP/new-files"
+          DELETE_FILES="$RUNNER_TEMP/delete-source-files"
+          KEEP_FILES="$RUNNER_TEMP/keep-source-files"
 
-          # Identify newly added files.
+          : > "$DELETE_FILES"
+          : > "$KEEP_FILES"
+
           if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
-            git ls-tree -r --name-only -z \
-              "$SOURCE_SHA" -- inbox/ > "$FILES"
+            git ls-tree -r --name-only -z "$SOURCE_SHA" > "$NEW_FILES"
           else
             git diff --diff-filter=A --name-only -z \
-              "$BEFORE_SHA" "$SOURCE_SHA" -- inbox/ > "$FILES"
+              "$BEFORE_SHA" "$SOURCE_SHA" > "$NEW_FILES"
           fi
 
-          : > "$RELATIVE_FILES"
-
-          # Remove the inbox/ prefix and exclude .gitkeep.
           while IFS= read -r -d '' FILE; do
-            RELATIVE_FILE="${FILE#inbox/}"
-
-            if [[ "${RELATIVE_FILE##*/}" == ".gitkeep" ]]; then
+            if [[ "${FILE##*/}" == ".gitkeep" ]]; then
               continue
             fi
 
-            printf '%s\0' "$RELATIVE_FILE" >> "$RELATIVE_FILES"
-          done < "$FILES"
+            MATCHED=0
 
-          if [ ! -s "$RELATIVE_FILES" ]; then
-            echo "No transferable files."
-            exit 0
-          fi
+            while IFS= read -r DIR; do
+              [[ -z "$DIR" ]] && continue
 
-          echo "Transferable files:"
+              if [[ "$FILE" == "$DIR/"* ]]; then
+                printf '%s\0' "$FILE" >> "$DELETE_FILES"
+                MATCHED=1
+                break
+              fi
+            done <<< "$TRANSFER_AND_DELETE_SOURCE"
+
+            if [[ "$MATCHED" -eq 1 ]]; then
+              continue
+            fi
+
+            while IFS= read -r DIR; do
+              [[ -z "$DIR" ]] && continue
+
+              if [[ "$FILE" == "$DIR/"* ]]; then
+                printf '%s\0' "$FILE" >> "$KEEP_FILES"
+                MATCHED=1
+                break
+              fi
+            done <<< "$TRANSFER_AND_KEEP_SOURCE"
+
+          done < "$NEW_FILES"
+
+          echo "Files to transfer and delete from source:"
           while IFS= read -r -d '' FILE; do
             printf '  %s\n' "$FILE"
-          done < "$RELATIVE_FILES"
+          done < "$DELETE_FILES"
 
-      - name: Transfer files to external server
+          echo "Files to transfer and keep in source:"
+          while IFS= read -r -d '' FILE; do
+            printf '  %s\n' "$FILE"
+          done < "$KEEP_FILES"
+
+      - name: Transfer files and keep source
         env:
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
           REMOTE_USER: ${{ secrets.REMOTE_USER }}
@@ -87,25 +117,46 @@ jobs:
         run: |
           set -euo pipefail
 
-          FILES="$RUNNER_TEMP/relative-files"
+          FILES="$RUNNER_TEMP/keep-source-files"
 
           if [ ! -s "$FILES" ]; then
             echo "No files to transfer."
             exit 0
           fi
 
-          # Create destination directory.
           ssh "$REMOTE_USER@$REMOTE_HOST" \
             "mkdir -p '$REMOTE_PATH'"
 
-          # Transfer files directly from inbox/.
           rsync -av --from0 \
             --files-from="$FILES" \
-            --exclude='.gitkeep' \
             -e "ssh" \
-            inbox/ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
+            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
 
-      - name: Remove successfully transferred files
+      - name: Transfer files and delete source
+        env:
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILES="$RUNNER_TEMP/delete-source-files"
+
+          if [ ! -s "$FILES" ]; then
+            echo "No files to transfer."
+            exit 0
+          fi
+
+          ssh "$REMOTE_USER@$REMOTE_HOST" \
+            "mkdir -p '$REMOTE_PATH'"
+
+          rsync -av --from0 \
+            --files-from="$FILES" \
+            -e "ssh" \
+            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
+
+      - name: Remove successfully transferred source files
         env:
           SOURCE_SHA: ${{ github.sha }}
           BRANCH: ${{ github.ref_name }}
@@ -113,25 +164,24 @@ jobs:
         run: |
           set -euo pipefail
 
-          FILES="$RUNNER_TEMP/new-files"
+          FILES="$RUNNER_TEMP/delete-source-files"
 
-          # Get the latest branch version.
+          if [ ! -s "$FILES" ]; then
+            echo "No source files to remove."
+            exit 0
+          fi
+
           git fetch origin "$BRANCH"
           git checkout -B "$BRANCH" "origin/$BRANCH"
 
           REMOVED=0
 
-          # Remove only files that have not changed
-          # since the original transfer.
           while IFS= read -r -d '' FILE; do
-
-            # Never remove .gitkeep.
-            if [[ "${FILE##*/}" == ".gitkeep" ]]; then
+            if ! git cat-file -e "HEAD:$FILE" 2>/dev/null; then
               continue
             fi
 
-            # Skip files that have already disappeared.
-            if ! git cat-file -e "HEAD:$FILE" 2>/dev/null; then
+            if ! git cat-file -e "$SOURCE_SHA:$FILE" 2>/dev/null; then
               continue
             fi
 
@@ -142,19 +192,15 @@ jobs:
               git rm -- "$FILE"
               REMOVED=1
             fi
-
           done < "$FILES"
 
           if [ "$REMOVED" -eq 1 ]; then
-
             git config user.name "github-actions[bot]"
             git config user.email \
               "41898282+github-actions[bot]@users.noreply.github.com"
 
-            git commit -m "Remove successfully transferred files"
-
+            git commit -m "Remove transferred source files"
             git push origin "$BRANCH"
           else
-            echo "No files to remove."
+            echo "No unchanged source files to remove."
           fi
-
