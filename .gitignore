@@ -1,4 +1,7 @@
+/archive/*
+!/archive/.gitkeep
 /inbox/*
 !/inbox/.gitkeep
-/public/feeds
+/public/feeds/*
 !/public/feeds/.gitkeep
+
