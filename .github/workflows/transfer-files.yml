@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 # Directories are relative to the repository root.
-# New files are transferred recursively, including files in subdirectories.
+# New and modified files are transferred recursively.
 env:
   TRANSFER_AND_DELETE_SOURCE: |
     inbox
@@ -42,7 +42,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Identify new files
+      - name: Identify new and modified files
         env:
           SOURCE_SHA: ${{ github.sha }}
           BEFORE_SHA: ${{ github.event.before }}
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          NEW_FILES="$RUNNER_TEMP/new-files"
+          CHANGED_FILES="$RUNNER_TEMP/changed-files"
           DELETE_FILES="$RUNNER_TEMP/delete-source-files"
           KEEP_FILES="$RUNNER_TEMP/keep-source-files"
 
@@ -58,10 +58,10 @@ jobs:
           : > "$KEEP_FILES"
 
           if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
-            git ls-tree -r --name-only -z "$SOURCE_SHA" > "$NEW_FILES"
+            git ls-tree -r --name-only -z "$SOURCE_SHA" > "$CHANGED_FILES"
           else
-            git diff --diff-filter=A --name-only -z \
-              "$BEFORE_SHA" "$SOURCE_SHA" > "$NEW_FILES"
+            git diff --diff-filter=AM --name-only -z \
+              "$BEFORE_SHA" "$SOURCE_SHA" > "$CHANGED_FILES"
           fi
 
           while IFS= read -r -d '' FILE; do
@@ -95,7 +95,7 @@ jobs:
               fi
             done <<< "$TRANSFER_AND_KEEP_SOURCE"
 
-          done < "$NEW_FILES"
+          done < "$CHANGED_FILES"
 
           echo "Files to transfer and delete from source:"
           while IFS= read -r -d '' FILE; do
