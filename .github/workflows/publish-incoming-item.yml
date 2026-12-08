@@ -3,7 +3,7 @@ name: Publish incoming RSS item
 on:
   push:
     paths:
-      - '*/task_completed'
+      - '*/task-completed'
 
 permissions:
   contents: read
