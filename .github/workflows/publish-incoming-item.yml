@@ -1,0 +1,98 @@
+name: Publish incoming RSS item
+
+on:
+  push:
+    paths:
+      - '*/task_completed'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aiheseurain-inbox-processing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout inbox
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+
+      - name: Checkout Aiheseurain
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiheseurain
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: aiheseurain
+
+      - name: Checkout archive
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiheseurain-archive
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: aiheseurain-archive
+
+      - name: Checkout publications
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/aiheseurain-publications
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: aiheseurain-publications
+
+      - name: Process delivery
+        id: process
+        run: |
+          python3 aiheseurain/scripts/process_inbox_delivery.py
+
+      - name: Commit and push archive
+        if: steps.process.outputs.task_id != ''
+        working-directory: aiheseurain-archive
+        env:
+          TASK_ID: ${{ steps.process.outputs.task_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A -- "$TASK_ID"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive delivery $TASK_ID"
+            git push
+          fi
+
+      - name: Commit and push publications
+        if: steps.process.outputs.task_id != ''
+        working-directory: aiheseurain-publications
+        env:
+          TOPIC_ID: ${{ steps.process.outputs.topic_id }}
+          TASK_TYPE_ID: ${{ steps.process.outputs.task_type_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A -- "feeds/$TOPIC_ID/$TASK_TYPE_ID.xml"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish $TOPIC_ID / $TASK_TYPE_ID"
+            git push
+          fi
+
+      - name: Commit and push inbox
+        if: steps.process.outputs.task_id != ''
+        env:
+          TASK_ID: ${{ steps.process.outputs.task_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A -- "$TASK_ID"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove processed delivery $TASK_ID"
+            git push
+          fi
+
