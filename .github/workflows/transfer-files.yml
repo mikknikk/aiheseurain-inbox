@@ -147,7 +147,7 @@ jobs:
             if rsync -avz \
               --exclude="/$READY_FILE" \
               -e "ssh -p $PORT" \
-              -- "$dir" "$DESTINATION$dir/"; then
+              -- "$dir" "$DESTINATION"; then
 
               echo "Transfer successful: $dir"
 
