@@ -1,4 +1,5 @@
-name: Transfer files to external server
+
+name: Transfer directories to server
 
 on:
   push:
@@ -6,27 +7,33 @@ on:
       - main
 
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/15 * * * *'
+
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-# Directories are relative to the repository root.
-# New and modified files are transferred recursively.
-env:
-  TRANSFER_SUBFOLDERS_AND_DELETE_SOURCE: |
-    inbox
-
-  TRANSFER_READY_FILE: ready-to-transfer
-  TRANSFER_IDLE_TIMEOUT_MINUTES: "60"
-
-  TRANSFER_AND_KEEP_SOURCE: |
-    public
-    scripts
-
 concurrency:
-  group: transfer-files-to-external-server
+  group: transfer-directories
   cancel-in-progress: false
+
+# ==================================================
+# CONFIGURATION
+# ==================================================
+
+env:
+  # File indicating that a directory is ready for transfer.
+  READY_FILE: ready-to-transfer
+
+  # Minimum age of the latest Git change in minutes.
+  TRANSFER_AFTER_MINUTES: '60'
+
+  # Directories in the repository root that must be ignored.
+  IGNORE_DIRECTORIES: |
+    .github
+    .git
+    .gitignore
 
 jobs:
   transfer:
@@ -34,385 +41,151 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Configure SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Configure known hosts
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Identify added, modified and deleted files
+      - name: Transfer eligible directories
+        id: transfer
         env:
-          SOURCE_SHA: ${{ github.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
-          BRANCH: ${{ github.ref_name }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          SERVER_PATH: ${{ secrets.SERVER_PATH }}
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
 
-          CHANGED_FILES="$RUNNER_TEMP/changed-files"
-          DELETED_FILES="$RUNNER_TEMP/deleted-files"
-          KEEP_SOURCE_FILES="$RUNNER_TEMP/keep-source-files"
-          REMOVE_REMOTE_FILES="$RUNNER_TEMP/remove-remote-files"
-
-          : > "$KEEP_SOURCE_FILES"
-          : > "$REMOVE_REMOTE_FILES"
-
-          git fetch origin "$BRANCH"
-
-          if [[ "$GITHUB_EVENT_NAME" != "push" ]]; then
-            : > "$CHANGED_FILES"
-            : > "$DELETED_FILES"
-          elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
-            git ls-tree -r --name-only -z \
-              "$SOURCE_SHA" > "$CHANGED_FILES"
-            : > "$DELETED_FILES"
-          else
-            git diff --diff-filter=AM --name-only -z \
-              "$BEFORE_SHA" "$SOURCE_SHA" > "$CHANGED_FILES"
-
-            git diff --diff-filter=D --name-only -z \
-              "$BEFORE_SHA" "$SOURCE_SHA" > "$DELETED_FILES"
-          fi
-
-          # Identify added and modified files in TRANSFER_AND_KEEP_SOURCE.
-          while IFS= read -r -d '' FILE; do
-            if [[ "${FILE##*/}" == ".gitkeep" ]]; then
-              continue
-            fi
-
-            while IFS= read -r DIR; do
-              [[ -z "$DIR" ]] && continue
-
-              if [[ "$FILE" == "$DIR/"* ]]; then
-                printf '%s\0' "$FILE" >> "$KEEP_SOURCE_FILES"
-                break
-              fi
-            done <<< "$TRANSFER_AND_KEEP_SOURCE"
-
-          done < "$CHANGED_FILES"
-
-          # Identify deleted files only in TRANSFER_AND_KEEP_SOURCE.
-          while IFS= read -r -d '' FILE; do
-            if [[ "${FILE##*/}" == ".gitkeep" ]]; then
-              continue
-            fi
-
-            MATCHED=0
-
-            while IFS= read -r DIR; do
-              [[ -z "$DIR" ]] && continue
-
-              if [[ "$FILE" == "$DIR/"* ]]; then
-                MATCHED=1
-                break
-              fi
-            done <<< "$TRANSFER_AND_KEEP_SOURCE"
-
-            if [[ "$MATCHED" -ne 1 ]]; then
-              continue
-            fi
-
-            # Skip deletion if the file has been re-added
-            # in a newer commit on the branch.
-            if git cat-file -e "origin/$BRANCH:$FILE" 2>/dev/null; then
-              echo "Skipping remote deletion; file exists again: $FILE"
-              continue
-            fi
-
-            printf '%s\0' "$FILE" >> "$REMOVE_REMOTE_FILES"
-
-          done < "$DELETED_FILES"
-
-          echo "Files to transfer and keep in source:"
-          while IFS= read -r -d '' FILE; do
-            printf '  %s\n' "$FILE"
-          done < "$KEEP_SOURCE_FILES"
-
-          echo "Remote files to delete:"
-          while IFS= read -r -d '' FILE; do
-            printf '  %s\n' "$FILE"
-          done < "$REMOVE_REMOTE_FILES"
-
-      - name: Identify eligible subfolder deliveries
-        env:
-          SOURCE_SHA: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          DELIVERY_FILES="$RUNNER_TEMP/subfolder-delivery-files"
-          DELIVERY_DIRS="$RUNNER_TEMP/subfolder-delivery-dirs"
-
-          : > "$DELIVERY_FILES"
-          : > "$DELIVERY_DIRS"
+          TRANSFERRED=()
+          FAILED=0
 
           NOW=$(date +%s)
-          IDLE_TIMEOUT_SECONDS=$((TRANSFER_IDLE_TIMEOUT_MINUTES * 60))
+          AGE_SECONDS=$((TRANSFER_AFTER_MINUTES * 60))
+          PORT="${SERVER_PORT:-22}"
 
-          while IFS= read -r ROOT; do
-            [[ -z "$ROOT" ]] && continue
+          printf -v REMOTE_PATH_ESCAPED '%q' "$SERVER_PATH"
+          DESTINATION="$SERVER_USER@$SERVER_HOST:$REMOTE_PATH_ESCAPED/"
 
-            echo "Checking folder: $ROOT"
+          # Read ignored directory names.
+          IGNORED=()
 
-            if ! git cat-file -e "$SOURCE_SHA:$ROOT" 2>/dev/null; then
-              echo "Folder does not exist: $ROOT"
+          while IFS= read -r name; do
+            name="${name#"${name%%[![:space:]]*}"}"
+            name="${name%"${name##*[![:space:]]}"}"
+
+            [[ -z "$name" ]] && continue
+            IGNORED+=("$name")
+          done <<< "$IGNORE_DIRECTORIES"
+
+          # Find immediate directories in repository root.
+          while IFS= read -r -d '' dir; do
+
+            dir="${dir#./}"
+
+            # Skip ignored directories.
+            SKIP=false
+
+            for ignored in "${IGNORED[@]}"; do
+              if [[ "$dir" == "$ignored" ]]; then
+                SKIP=true
+                break
+              fi
+            done
+
+            if [[ "$SKIP" == true ]]; then
+              echo "Ignoring directory: $dir"
               continue
             fi
 
-            while IFS= read -r -d '' CHILD; do
-              DIR="$ROOT/$CHILD"
+            echo "Checking directory: $dir"
 
-              READY=0
-              LAST_CHANGE=""
+            # Condition 1: ready file exists anywhere
+            # inside the directory.
+            READY=false
 
-              if git cat-file -e \
-                "$SOURCE_SHA:$DIR/$TRANSFER_READY_FILE" 2>/dev/null; then
-                READY=1
+            if find "$dir" -type f \
+              -name "$READY_FILE" -print -quit | grep -q .; then
+              READY=true
+            fi
+
+            # Condition 2: latest Git change is old enough.
+            LAST_CHANGE=$(git log -1 --format=%ct -- "$dir" || true)
+
+            OLD_ENOUGH=false
+
+            if [[ -n "$LAST_CHANGE" ]]; then
+              AGE=$((NOW - LAST_CHANGE))
+
+              if (( AGE >= AGE_SECONDS )); then
+                OLD_ENOUGH=true
               fi
+            fi
 
-              LAST_CHANGE=$(git log -1 --format=%ct \
-                "$SOURCE_SHA" -- "$DIR")
+            # Skip directories that are not eligible.
+            if [[ "$READY" != true && "$OLD_ENOUGH" != true ]]; then
+              echo "Not ready for transfer: $dir"
+              continue
+            fi
 
-              if [[ -z "$LAST_CHANGE" ]]; then
-                echo "No Git history found for: $DIR"
-                continue
-              fi
+            echo "Eligible for transfer: $dir"
 
-              IDLE_SECONDS=$((NOW - LAST_CHANGE))
+            # Transfer the entire directory, including
+            # its top-level directory.
+            if rsync -avz \
+              --exclude="/$READY_FILE" \
+              -e "ssh -p $PORT" \
+              -- "$dir" "$DESTINATION$dir/"; then
 
-              if [[ "$READY" -eq 1 ]]; then
-                echo "Ready marker found: $DIR"
-              elif [[ "$IDLE_SECONDS" -ge "$IDLE_TIMEOUT_SECONDS" ]]; then
-                echo "Idle timeout reached: $DIR"
+              echo "Transfer successful: $dir"
+
+              # Remove the entire directory from Git.
+              if git rm -r -- "$dir"; then
+                TRANSFERRED+=("$dir")
               else
-                REMAINING=$((IDLE_TIMEOUT_SECONDS - IDLE_SECONDS))
-                echo "Not ready yet: $DIR ($REMAINING seconds remaining)"
-                continue
+                echo "::error::Could not remove directory: $dir"
+                FAILED=1
               fi
 
-              # Add all files recursively, excluding .gitkeep
-              # and the ready marker at the delivery root.
-              FILE_COUNT=0
-
-              while IFS= read -r -d '' FILE; do
-                if [[ "${FILE##*/}" == ".gitkeep" ]]; then
-                  continue
-                fi
-
-                if [[ "$FILE" == "$DIR/$TRANSFER_READY_FILE" ]]; then
-                  continue
-                fi
-
-                printf '%s\0' "$FILE" >> "$DELIVERY_FILES"
-                FILE_COUNT=$((FILE_COUNT + 1))
-
-              done < <(
-                git ls-tree -r --name-only -z \
-                  "$SOURCE_SHA" -- "$DIR"
-              )
-
-              if [[ "$FILE_COUNT" -eq 0 ]]; then
-                echo "No transferable files in: $DIR"
-                continue
-              fi
-
-              printf '%s\0' "$DIR" >> "$DELIVERY_DIRS"
-
-              echo "Delivery selected: $DIR ($FILE_COUNT files)"
-
-            done < <(
-              git ls-tree -d --name-only -z "$SOURCE_SHA:$ROOT"
-            )
-
-          done <<< "$TRANSFER_SUBFOLDERS_AND_DELETE_SOURCE"
-
-          echo "Selected delivery folders:"
-          while IFS= read -r -d '' DIR; do
-            printf '  %s\n' "$DIR"
-          done < "$DELIVERY_DIRS"
-
-      - name: Transfer files and keep source
-        env:
-          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
-          REMOTE_USER: ${{ secrets.REMOTE_USER }}
-          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FILES="$RUNNER_TEMP/keep-source-files"
-
-          if [ ! -s "$FILES" ]; then
-            echo "No files to transfer."
-            exit 0
-          fi
-
-          ssh "$REMOTE_USER@$REMOTE_HOST" \
-            "mkdir -p '$REMOTE_PATH'"
-
-          rsync -av --from0 \
-            --files-from="$FILES" \
-            -e "ssh" \
-            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
-
-      - name: Transfer eligible subfolder deliveries
-        env:
-          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
-          REMOTE_USER: ${{ secrets.REMOTE_USER }}
-          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FILES="$RUNNER_TEMP/subfolder-delivery-files"
-
-          if [ ! -s "$FILES" ]; then
-            echo "No eligible subfolder deliveries."
-            exit 0
-          fi
-
-          ssh "$REMOTE_USER@$REMOTE_HOST" \
-            "mkdir -p '$REMOTE_PATH'"
-
-          rsync -av --from0 \
-            --files-from="$FILES" \
-            -e "ssh" \
-            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
-
-      - name: Remove deleted files from remote server
-        env:
-          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
-          REMOTE_USER: ${{ secrets.REMOTE_USER }}
-          REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FILES="$RUNNER_TEMP/remove-remote-files"
-
-          if [ ! -s "$FILES" ]; then
-            echo "No remote files to delete."
-            exit 0
-          fi
-
-          rsync -av --from0 \
-            --files-from="$FILES" \
-            --delete-missing-args \
-            -e "ssh" \
-            ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH/"
-
-      - name: Remove successfully transferred source subfolders
-        env:
-          SOURCE_SHA: ${{ github.sha }}
-          BRANCH: ${{ github.ref_name }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          DIRS="$RUNNER_TEMP/subfolder-delivery-dirs"
-
-          if [ ! -s "$DIRS" ]; then
-            echo "No source subfolders to remove."
-            exit 0
-          fi
-
-          git fetch origin "$BRANCH"
-          git checkout -B "$BRANCH" "origin/$BRANCH"
-
-          REMOVED=0
-
-          while IFS= read -r -d '' DIR; do
-            if ! git cat-file -e "$SOURCE_SHA:$DIR" 2>/dev/null; then
-              continue
+            else
+              echo "::error::Transfer failed: $dir"
+              FAILED=1
             fi
 
-            if ! git cat-file -e "HEAD:$DIR" 2>/dev/null; then
-              echo "Source folder no longer exists: $DIR"
-              continue
-            fi
+          done < <(
+            find . -mindepth 1 -maxdepth 1 \
+              -type d ! -name '.git' -print0
+          )
 
-            SOURCE_TREE=$(git rev-parse "$SOURCE_SHA:$DIR")
-            CURRENT_TREE=$(git rev-parse "HEAD:$DIR")
+          # Commit successful transfers.
+          if (( ${#TRANSFERRED[@]} > 0 )); then
 
-            if [ "$SOURCE_TREE" != "$CURRENT_TREE" ]; then
-              echo "Skipping removal; folder changed during transfer: $DIR"
-              continue
-            fi
-
-            git rm -r -- "$DIR"
-            REMOVED=1
-
-          done < "$DIRS"
-
-          if [ "$REMOVED" -eq 1 ]; then
             git config user.name "github-actions[bot]"
             git config user.email \
               "41898282+github-actions[bot]@users.noreply.github.com"
 
-            git commit -m "Remove transferred source subfolders"
-            git push origin "$BRANCH"
+            git commit -m "Remove successfully transferred directories"
+
+            git push origin HEAD:main
+
           else
-            echo "No unchanged source subfolders to remove."
+            echo "No directories transferred."
           fi
 
-      - name: Remove successfully transferred source files
-        env:
-          BRANCH: ${{ github.ref_name }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FILES="$RUNNER_TEMP/keep-source-files"
-
-          if [ ! -s "$FILES" ]; then
-            echo "No source files to remove."
-            exit 0
+          # Fail the workflow if any transfer failed.
+          if (( FAILED != 0 )); then
+            exit 1
           fi
 
-          git fetch origin "$BRANCH"
-          git checkout -B "$BRANCH" "origin/$BRANCH"
-
-          REMOVED=0
-
-          while IFS= read -r -d '' FILE; do
-            if ! git cat-file -e "HEAD:$FILE" 2>/dev/null; then
-              continue
-            fi
-
-            SOURCE_SHA="${GITHUB_SHA}"
-
-            if ! git cat-file -e "$SOURCE_SHA:$FILE" 2>/dev/null; then
-              continue
-            fi
-
-            SOURCE_BLOB=$(git rev-parse "$SOURCE_SHA:$FILE")
-            CURRENT_BLOB=$(git rev-parse "HEAD:$FILE")
-
-            if [ "$SOURCE_BLOB" = "$CURRENT_BLOB" ]; then
-              git rm -- "$FILE"
-              REMOVED=1
-            fi
-          done < "$FILES"
-
-          if [ "$REMOVED" -eq 1 ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email \
-              "41898282+github-actions[bot]@users.noreply.github.com"
-
-            git commit -m "Remove transferred source files"
-            git push origin "$BRANCH"
-          else
-            echo "No unchanged source files to remove."
-          fi
