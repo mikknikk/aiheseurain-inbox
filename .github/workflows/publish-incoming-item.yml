@@ -83,22 +83,28 @@ jobs:
 
       - name: Advance task queue
         if: steps.process.outputs.task_id != ''
+        working-directory: aiheseurain
         env:
           TASK_ID: ${{ steps.process.outputs.task_id }}
         run: |
-          python3 aiheseurain/scripts/update_task_queue.py
+          python3 scripts/update_task_queue.py
 
-      - name: Commit and push task queue
+      - name: Commit and push task state
         if: steps.process.outputs.task_id != ''
         working-directory: aiheseurain
+        env:
+          TASK_ID: ${{ steps.process.outputs.task_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add tasks/current-task.json tasks/task-queue.json
+          git add -- \
+            tasks/current-task.json \
+            tasks/task-queue.json \
+            tasks/completed-tasks.json
 
           if ! git diff --cached --quiet; then
-            git commit -m "Advance task queue"
+            git commit -m "Complete task $TASK_ID and advance queue"
             git push
           fi
 
