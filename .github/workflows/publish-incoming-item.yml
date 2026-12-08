@@ -18,26 +18,26 @@ jobs:
 
     steps:
       - name: Checkout inbox
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           token: ${{ secrets.CROSS_REPO_TOKEN }}
 
       - name: Checkout Aiheseurain
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/aiheseurain
           token: ${{ secrets.CROSS_REPO_TOKEN }}
           path: aiheseurain
 
       - name: Checkout archive
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/aiheseurain-archive
           token: ${{ secrets.CROSS_REPO_TOKEN }}
           path: aiheseurain-archive
 
       - name: Checkout publications
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/aiheseurain-publications
           token: ${{ secrets.CROSS_REPO_TOKEN }}
