@@ -145,7 +145,7 @@ jobs:
             # Transfer the entire directory, including
             # its top-level directory.
             if rsync -avz \
-              --exclude="/$READY_FILE" \
+              --exclude="$READY_FILE" \
               -e "ssh -p $PORT" \
               -- "$dir" "$DESTINATION"; then
 
