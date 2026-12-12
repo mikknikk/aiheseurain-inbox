@@ -82,7 +82,7 @@ jobs:
           fi
 
       - name: Advance task queue
-        if: steps.process.outputs.task_id != ''
+        if: steps.process.outputs.advance_queue == 'true'
         working-directory: aiheseurain
         env:
           TASK_ID: ${{ steps.process.outputs.task_id }}
@@ -90,7 +90,7 @@ jobs:
           python3 scripts/update_task_queue.py
 
       - name: Commit and push task state
-        if: steps.process.outputs.task_id != ''
+        if: steps.process.outputs.advance_queue == 'true'
         working-directory: aiheseurain
         env:
           TASK_ID: ${{ steps.process.outputs.task_id }}
@@ -122,4 +122,3 @@ jobs:
             git commit -m "Remove processed delivery $TASK_ID"
             git push
           fi
-
