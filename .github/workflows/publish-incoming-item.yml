@@ -65,7 +65,7 @@ jobs:
           fi
 
       - name: Commit and push publications
-        if: steps.process.outputs.task_id != ''
+        if: steps.process.outputs.publish_item == 'true'
         working-directory: aiheseurain-publications
         env:
           TOPIC_ID: ${{ steps.process.outputs.topic_id }}
