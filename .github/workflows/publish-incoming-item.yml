@@ -20,6 +20,7 @@ jobs:
       - name: Checkout inbox
         uses: actions/checkout@v5
         with:
+          ref: main
           token: ${{ secrets.CROSS_REPO_TOKEN }}
 
       - name: Checkout Aiheseurain
@@ -116,9 +117,29 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -A -- "$TASK_ID"
+          # Rebuild the cleanup commit on top of the latest main. Only the
+          # processed task directory is removed; other incoming deliveries
+          # are preserved even if they arrived during this workflow run.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            git rm -r --ignore-unmatch -- "$TASK_ID"
 
-          if ! git diff --cached --quiet; then
+            # Another run may already have removed this delivery.
+            if git diff --cached --quiet; then
+              echo "Delivery already removed from inbox: $TASK_ID"
+              exit 0
+            fi
+
             git commit -m "Remove processed delivery $TASK_ID"
-            git push
-          fi
+
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+
+            echo "Inbox changed during push attempt $attempt; retrying."
+            sleep 2
+          done
+
+          echo "Could not update inbox after 5 attempts."
+          exit 1
