@@ -49,19 +49,21 @@ jobs:
         run: |
           python3 aiheseurain/scripts/process_inbox_delivery.py
 
-      # Persist the generated GUID and delivery data before publication. If a
-      # later step fails, a retry reuses the same GUID rather than duplicating
-      # the RSS item. The archive completion marker is deliberately excluded.
+      # Persist the generated GUID and delivery data before publication.
+      # If a later step fails, a retry reuses the same GUID.
+      # The archive completion marker is deliberately excluded.
       - name: Commit and push archive data
         if: steps.process.outputs.task_id != ''
         working-directory: aiheseurain-archive
         env:
+          ARCHIVE_PATH: ${{ steps.process.outputs.archive_path }}
           TASK_ID: ${{ steps.process.outputs.task_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -A -- "$TASK_ID"
+          test -d "$ARCHIVE_PATH"
+          git add -A -- "$ARCHIVE_PATH"
 
           if ! git diff --cached --quiet; then
             git commit -m "Archive delivery data $TASK_ID"
@@ -86,19 +88,20 @@ jobs:
           fi
 
       # This marker is committed only after the publication push has
-      # succeeded (or after a successful no-report processing).
+      # succeeded (or after successful no-report processing).
       - name: Mark archive delivery complete
         if: steps.process.outputs.task_id != ''
         working-directory: aiheseurain-archive
         env:
+          ARCHIVE_PATH: ${{ steps.process.outputs.archive_path }}
           TASK_ID: ${{ steps.process.outputs.task_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          test -d "$TASK_ID"
-          touch "$TASK_ID/task-completed"
-          git add -- "$TASK_ID/task-completed"
+          test -d "$ARCHIVE_PATH"
+          touch "$ARCHIVE_PATH/task-completed"
+          git add -- "$ARCHIVE_PATH/task-completed"
 
           if ! git diff --cached --quiet; then
             git commit -m "Mark delivery complete $TASK_ID"
@@ -140,9 +143,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Rebuild the cleanup commit on top of the latest main. Only the
-          # processed task directory is removed; other incoming deliveries
-          # are preserved even if they arrived during this workflow run.
+          # Rebuild the cleanup commit on top of the latest main.
+          # Only the processed task directory is removed; other incoming
+          # deliveries are preserved even if they arrived during this run.
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
