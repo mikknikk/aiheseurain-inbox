@@ -49,7 +49,10 @@ jobs:
         run: |
           python3 aiheseurain/scripts/process_inbox_delivery.py
 
-      - name: Commit and push archive
+      # Persist the generated GUID and delivery data before publication. If a
+      # later step fails, a retry reuses the same GUID rather than duplicating
+      # the RSS item. The archive completion marker is deliberately excluded.
+      - name: Commit and push archive data
         if: steps.process.outputs.task_id != ''
         working-directory: aiheseurain-archive
         env:
@@ -61,7 +64,7 @@ jobs:
           git add -A -- "$TASK_ID"
 
           if ! git diff --cached --quiet; then
-            git commit -m "Archive delivery $TASK_ID"
+            git commit -m "Archive delivery data $TASK_ID"
             git push
           fi
 
@@ -79,6 +82,26 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "Publish $TOPIC_ID / $TASK_TYPE_ID"
+            git push
+          fi
+
+      # This marker is committed only after the publication push has
+      # succeeded (or after a successful no-report processing).
+      - name: Mark archive delivery complete
+        if: steps.process.outputs.task_id != ''
+        working-directory: aiheseurain-archive
+        env:
+          TASK_ID: ${{ steps.process.outputs.task_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          test -d "$TASK_ID"
+          touch "$TASK_ID/task-completed"
+          git add -- "$TASK_ID/task-completed"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Mark delivery complete $TASK_ID"
             git push
           fi
 
@@ -125,7 +148,6 @@ jobs:
             git reset --hard origin/main
             git rm -r --ignore-unmatch -- "$TASK_ID"
 
-            # Another run may already have removed this delivery.
             if git diff --cached --quiet; then
               echo "Delivery already removed from inbox: $TASK_ID"
               exit 0
