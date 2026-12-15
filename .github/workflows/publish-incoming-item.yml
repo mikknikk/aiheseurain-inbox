@@ -132,6 +132,9 @@ jobs:
 
           git add -- \
             tasks/current-task.json \
+            tasks/current-task-kopio1.json \
+            tasks/current-task-kopio2.json \
+            tasks/current-task-kopio3.json \
             tasks/task-queue.json \
             tasks/completed-tasks.json
 
