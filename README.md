@@ -1,6 +1,15 @@
 # Inbox-repositorio
 
-Inbox-repositorio (`mikknikk/aiheseurain-inbox`) vastaanottaa Aiheseurain-järjestelmän raportintuottajan toimitukset.
+Inbox-repositorio (`mikknikk/aiheseurain-inbox`) vastaanottaa Aiheseurain-järjestelmän raportintuottajan toimitukset ja sisältää tehtäväkierron tilannekuvat.
+
+## Tehtäväkierron tilannekuvat
+
+Inbox-repositorion juuressa ylläpidetään kahta raportintuottajan käyttämää tilannekuvaa:
+
+- `current-task.json`: aktiivinen tehtäväpyyntö.
+- `completed-tasks.json`: valmistuneiden tehtävien historia.
+
+Aiheseurain-repositorion tehtäväkierto kopioi nämä tiedostot Inbox-repositorion juureen aina, kun tehtävätila päivittyy. Raportintuottajan tulee hakea molemmat tiedostot samasta Inbox-repositorion commitista. Alkuperäiset lähdetiedostot säilyvät Aiheseurain-repositorion `tasks/`-hakemistossa.
 
 ## Raportin toimittaminen
 
