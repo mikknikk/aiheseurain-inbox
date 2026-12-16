@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '*/task-completed'
+      - '*/task-failed'
 
   schedule:
     - cron: '*/15 * * * *'
@@ -95,7 +96,7 @@ jobs:
       # This marker is committed only after the publication push has
       # succeeded (or after successful no-report processing).
       - name: Mark archive delivery complete
-        if: steps.process.outputs.task_id != ''
+        if: steps.process.outputs.task_id != '' && steps.process.outputs.task_failed != 'true'
         working-directory: aiheseurain-archive
         env:
           ARCHIVE_PATH: ${{ steps.process.outputs.archive_path }}
