@@ -156,6 +156,14 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
+
+            # Publish the latest task state at the inbox repository root.
+            # These files are the report producer's authoritative snapshots.
+            cp aiheseurain/tasks/current-task.json ./current-task.json
+            cp aiheseurain/tasks/completed-tasks.json ./completed-tasks.json
+            git add -- current-task.json completed-tasks.json
+
+            # Remove only the delivery processed by this workflow run.
             git rm -r --ignore-unmatch -- "$TASK_ID"
 
             if git diff --cached --quiet; then
