@@ -107,7 +107,9 @@ jobs:
           python3 scripts/update_screening_registry.py --delivery "$delivery" --topic "$TOPIC_ID"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "data/$TOPIC_ID/screenings.json"
+          if test -f "data/$TOPIC_ID/screenings.json"; then
+            git add -- "data/$TOPIC_ID/screenings.json"
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "Update screening registry $TOPIC_ID"
             git push
