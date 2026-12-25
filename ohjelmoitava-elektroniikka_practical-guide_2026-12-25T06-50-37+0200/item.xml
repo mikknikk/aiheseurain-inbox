@@ -69,7 +69,7 @@ void setup() {
       TWAI_FILTER_CONFIG_ACCEPT_ALL();
 
   esp_err_t result =
-      twai_driver_install(&amp;general, &amp;timing, &amp;filter);
+      twai_driver_install(&amp;amp;general, &amp;amp;timing, &amp;amp;filter);
   if (result != ESP_OK) {
     Serial.printf("TWAI install failed: %d\n", result);
     while (true) delay(1000);
@@ -87,7 +87,7 @@ void setup() {
 void loop() {
   twai_message_t message;
 
-  if (twai_receive(&amp;message, pdMS_TO_TICKS(1000)) != ESP_OK) {
+  if (twai_receive(&amp;amp;message, pdMS_TO_TICKS(1000)) != ESP_OK) {
     return;
   }
 
