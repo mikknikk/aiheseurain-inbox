@@ -2,9 +2,9 @@
   "schema_version": "1.0",
   "topic_id": "intialaiset-elokuvat",
   "task_type_id": "screening-monitor",
-  "generated_at": "2026-12-26T07:05:12+02:00",
+  "generated_at": "2026-12-26T07:07:37+02:00",
   "period_start": null,
-  "period_end": "2026-12-26T07:05:12+02:00",
+  "period_end": "2026-12-26T07:07:37+02:00",
   "screenings": [
     {
       "timezone": "Europe/Helsinki",
@@ -120,6 +120,61 @@
       ],
       "observed_at": "2026-12-26T07:05:12+02:00",
       "notes": "Aiemmin raportoitu näytös; sali tarkentui Sali 9:ksi. Kinoafisha ja Leffavuoro ilmoittavat 19:45 ja Sali 9; Leffa-ajat näyttää 18:45. Aikaan on valittu kahden muun ajantasaisen lähteen yhteinen tieto. Finnkinon näytöstunniste 1100-18747."
+    },
+    {
+      "screening_id": "cf263d58-e788-4c7c-9eb6-3838bb250992",
+      "film": {
+        "title": "Athimanoharam",
+        "original_title": "Athimanoharam",
+        "year": 2026,
+        "tmdb_id": 1504729,
+        "imdb_id": null
+      },
+      "starts_at": "2026-12-27T19:30:00+02:00",
+      "timezone": "Europe/Helsinki",
+      "status": "scheduled",
+      "venue": {
+        "name": "Kino Myyri",
+        "screen": null,
+        "municipality": "Vantaa",
+        "address": "Kinorinne 6, 01600 Vantaa, Finland",
+        "region": "Pääkaupunkiseutu"
+      },
+      "language": {
+        "dialogue": "ml",
+        "subtitles": [
+          "en"
+        ]
+      },
+      "urls": {
+        "screening": "https://kinomyyri.fi/film/athimanoharam/",
+        "ticket": "https://kinomyyri.fi/checkout/10bbfbf0-e45c-48a6-8ff8-15f2a5761b9b/",
+        "film": "https://www.themoviedb.org/movie/1504729"
+      },
+      "sources": [
+        {
+          "url": "https://kinomyyri.fi/film/athimanoharam/",
+          "type": "theater",
+          "accessed_at": "2026-12-26T07:05:12+02:00"
+        },
+        {
+          "url": "https://valkokangas.app/elokuvat/athimanoharam/",
+          "type": "other",
+          "accessed_at": "2026-12-26T07:05:12+02:00"
+        },
+        {
+          "url": "https://leffavuoro.fi/teatteri/kino-myyri-vantaa/",
+          "type": "other",
+          "accessed_at": "2026-12-26T07:05:12+02:00"
+        },
+        {
+          "url": "https://kinomyyri.fi/checkout/10bbfbf0-e45c-48a6-8ff8-15f2a5761b9b/",
+          "type": "ticketing",
+          "accessed_at": "2026-12-26T07:05:12+02:00"
+        }
+      ],
+      "observed_at": "2026-12-26T07:05:12+02:00",
+      "notes": "Aiemmin raportoitu näytös vahvistettu uudelleen Kino Myyrin omalta sivulta sekä Valkokankaan ja Leffavuoron ohjelmistoista. Puhekieli malajalam, tekstitys englanti."
     },
     {
       "timezone": "Europe/Helsinki",
@@ -286,6 +341,45 @@
       ],
       "observed_at": "2026-12-26T07:05:12+02:00",
       "notes": "Aiemmin raportoitu tuleva näytös tarkistettu uudelleen Kinoafishan ajantasaisesta Helsinki-ohjelmistosta. Näytösaika säilyy; salitietoa ei ollut saatavilla."
+    },
+    {
+      "timezone": "Europe/Helsinki",
+      "language": {
+        "dialogue": "hi",
+        "subtitles": [
+          "en"
+        ]
+      },
+      "urls": {
+        "screening": "https://fi.kinoafisha.info/helsinki/movies/8387754/",
+        "film": "https://www.finnkino.fi/en/films/king/HO00000745/"
+      },
+      "screening_id": null,
+      "film": {
+        "title": "KING",
+        "original_title": "KING",
+        "year": 2026,
+        "tmdb_id": 1145110,
+        "imdb_id": "tt28228084"
+      },
+      "starts_at": "2026-12-31T18:00:00+02:00",
+      "status": "scheduled",
+      "venue": {
+        "name": "Finnkino Kinopalatsi",
+        "screen": null,
+        "municipality": "Helsinki",
+        "address": "Kaisaniemenkatu 2, 00100 Helsinki, Finland",
+        "region": "Pääkaupunkiseutu"
+      },
+      "sources": [
+        {
+          "url": "https://fi.kinoafisha.info/helsinki/movies/8387754/",
+          "type": "other",
+          "accessed_at": "2026-12-26T07:05:12+02:00"
+        }
+      ],
+      "observed_at": "2026-12-26T07:05:12+02:00",
+      "notes": "Uusi havainto 26.12.2026: Kinoafishan ajantasainen Helsinki-ohjelmisto listaa 31.12. klo 18:00 näytöksen. Teatterin näytöstunnistetta, salia tai erillistä lipunmyyntilinkkiä ei saatu varmennettua; pysyvää lähdetunnistetta ei ole, joten screening_id jätetty null-arvoon."
     },
     {
       "timezone": "Europe/Helsinki",
@@ -494,7 +588,7 @@
         "screening": "https://fi.kinoafisha.info/helsinki/movies/8387754/",
         "film": "https://www.finnkino.fi/en/films/king/HO00000745/"
       },
-      "screening_id": "cd15a187-145a-47b7-842c-1756d9d3d325",
+      "screening_id": "cd15a187-145a-47b7-842c-1756d9ed325f",
       "film": {
         "title": "KING",
         "original_title": "KING",
@@ -559,100 +653,6 @@
       ],
       "observed_at": "2026-12-26T07:05:12+02:00",
       "notes": "Aiemmin raportoitu tuleva näytös tarkistettu uudelleen Kinoafishan ajantasaisesta Helsinki-ohjelmistosta. Näytösaika säilyy; salitietoa ei ollut saatavilla."
-    },
-    {
-      "timezone": "Europe/Helsinki",
-      "language": {
-        "dialogue": "hi",
-        "subtitles": [
-          "en"
-        ]
-      },
-      "urls": {
-        "screening": "https://fi.kinoafisha.info/helsinki/movies/8387754/",
-        "film": "https://www.finnkino.fi/en/films/king/HO00000745/"
-      },
-      "screening_id": null,
-      "film": {
-        "title": "KING",
-        "original_title": "KING",
-        "year": 2026,
-        "tmdb_id": 1145110,
-        "imdb_id": "tt28228084"
-      },
-      "starts_at": "2026-12-31T18:00:00+02:00",
-      "status": "scheduled",
-      "venue": {
-        "name": "Finnkino Kinopalatsi",
-        "screen": null,
-        "municipality": "Helsinki",
-        "address": "Kaisaniemenkatu 2, 00100 Helsinki, Finland",
-        "region": "Pääkaupunkiseutu"
-      },
-      "sources": [
-        {
-          "url": "https://fi.kinoafisha.info/helsinki/movies/8387754/",
-          "type": "other",
-          "accessed_at": "2026-12-26T07:05:12+02:00"
-        }
-      ],
-      "observed_at": "2026-12-26T07:05:12+02:00",
-      "notes": "Uusi havainto 26.12.2026: Kinoafishan ajantasainen Helsinki-ohjelmisto listaa 31.12. klo 18:00 näytöksen. Teatterin näytöstunnistetta, salia tai erillistä lipunmyyntilinkkiä ei saatu varmennettua; pysyvää lähdetunnistetta ei ole, joten screening_id jätetty null-arvoon."
-    },
-    {
-      "screening_id": "cf263d58-e788-4c7c-9eb6-3838bb250992",
-      "film": {
-        "title": "Athimanoharam",
-        "original_title": "Athimanoharam",
-        "year": 2026,
-        "tmdb_id": 1504729,
-        "imdb_id": null
-      },
-      "starts_at": "2026-12-27T19:30:00+02:00",
-      "timezone": "Europe/Helsinki",
-      "status": "scheduled",
-      "venue": {
-        "name": "Kino Myyri",
-        "screen": null,
-        "municipality": "Vantaa",
-        "address": "Kinorinne 6, 01600 Vantaa, Finland",
-        "region": "Pääkaupunkiseutu"
-      },
-      "language": {
-        "dialogue": "ml",
-        "subtitles": [
-          "en"
-        ]
-      },
-      "urls": {
-        "screening": "https://kinomyyri.fi/film/athimanoharam/",
-        "ticket": "https://kinomyyri.fi/checkout/10bbfbf0-e45c-48a6-8ff8-15f2a5761b9b/",
-        "film": "https://www.themoviedb.org/movie/1504729"
-      },
-      "sources": [
-        {
-          "url": "https://kinomyyri.fi/film/athimanoharam/",
-          "type": "theater",
-          "accessed_at": "2026-12-26T07:05:12+02:00"
-        },
-        {
-          "url": "https://valkokangas.app/elokuvat/athimanoharam/",
-          "type": "other",
-          "accessed_at": "2026-12-26T07:05:12+02:00"
-        },
-        {
-          "url": "https://leffavuoro.fi/teatteri/kino-myyri-vantaa/",
-          "type": "other",
-          "accessed_at": "2026-12-26T07:05:12+02:00"
-        },
-        {
-          "url": "https://kinomyyri.fi/checkout/10bbfbf0-e45c-48a6-8ff8-15f2a5761b9b/",
-          "type": "ticketing",
-          "accessed_at": "2026-12-26T07:05:12+02:00"
-        }
-      ],
-      "observed_at": "2026-12-26T07:05:12+02:00",
-      "notes": "Aiemmin raportoitu näytös vahvistettu uudelleen Kino Myyrin omalta sivulta sekä Valkokankaan ja Leffavuoron ohjelmistoista. Puhekieli malajalam, tekstitys englanti."
     }
   ]
 }
