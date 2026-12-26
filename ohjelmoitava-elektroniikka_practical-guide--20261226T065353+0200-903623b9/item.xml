@@ -24,7 +24,7 @@
 &lt;h2&gt;3. Asenna Scoppy-firmware Picoon&lt;/h2&gt;
 &lt;ol&gt;
 &lt;li&gt;Lataa Scoppy-sovellus Android-laitteeseen Google Playsta.&lt;/li&gt;
-&lt;li&gt;Avaa Scoppyn virallinen &lt;a href=&quot;https://oscilloscope.fhdm.xyz/wiki/firmware-versions.html&quot;&gt;firmware-lataussivu&lt;/a&gt; ja valitse tavalliselle Raspberry Pi Pic o -levylle tarkoitettu &lt;code&gt;scoppy-pico-v18.uf2&lt;/code&gt;. Älä valitse Pico W:n tai Pico 2:n firmwarea, jos käytössäsi on tavallinen RP2040-Pico.&lt;/li&gt;
+&lt;li&gt;Avaa Scoppyn virallinen &lt;a href=&quot;https://oscilloscope.fhdm.xyz/wiki/firmware-versions.html&quot;&gt;firmware-lataussivu&lt;/a&gt; ja valitse tavalliselle Raspberry Pi Pico -levylle tarkoitettu &lt;code&gt;scoppy-pico-v18.uf2&lt;/code&gt;. Älä valitse Pico W:n tai Pico 2:n firmwarea, jos käytössäsi on tavallinen RP2040-Pico.&lt;/li&gt;
 &lt;li&gt;Irrota Pico virtalähteestä. Paina levyn BOOTSEL-painiketta ja pidä sitä painettuna, kun liität Picon tietokoneeseen USB-kaapelilla.&lt;/li&gt;
 &lt;li&gt;Tietokoneelle ilmestyy USB-massamuistina &lt;code&gt;RPI-RP2&lt;/code&gt;. Kopioi lataamasi UF2-tiedosto kyseiselle asemalle.&lt;/li&gt;
 &lt;li&gt;Pico käynnistyy automaattisesti uudelleen Scoppy-firmwarella. Irrota se tietokoneesta vasta, kun kopiointi on päättynyt.&lt;/li&gt;
