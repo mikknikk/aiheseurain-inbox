@@ -124,7 +124,9 @@ jobs:
         run: |
           set -euo pipefail
           delivery="../aiheseurain-archive/$ARCHIVE_PATH/tv-broadcasts.json"
-          python3 scripts/update_tv_registry.py --delivery "$delivery" --topic "$TOPIC_ID"
+          snapshot="../aiheseurain-archive/$ARCHIVE_PATH/.task.json"
+          MONITOR_ID="$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1], encoding="utf-8")); print(t.get("monitor_id") or "_".join([t["topic_id"], t["task_type_id"], *(t.get("profiles") or [])]))' "$snapshot")"
+          python3 scripts/update_tv_registry.py --delivery "$delivery" --topic "$TOPIC_ID" --monitor-id "$MONITOR_ID"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if test -f "data/$TOPIC_ID/tv-broadcasts.json"; then
