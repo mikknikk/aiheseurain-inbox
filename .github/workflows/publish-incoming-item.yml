@@ -115,6 +115,26 @@ jobs:
             git push
           fi
 
+      - name: Update TV broadcast registry
+        if: steps.process.outputs.task_type_id == 'tv-monitor' && steps.process.outputs.publish_item == 'true'
+        working-directory: aiheseurain
+        env:
+          ARCHIVE_PATH: ${{ steps.process.outputs.archive_path }}
+          TOPIC_ID: ${{ steps.process.outputs.topic_id }}
+        run: |
+          set -euo pipefail
+          delivery="../aiheseurain-archive/$ARCHIVE_PATH/tv-broadcasts.json"
+          python3 scripts/update_tv_registry.py --delivery "$delivery" --topic "$TOPIC_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if test -f "data/$TOPIC_ID/tv-broadcasts.json"; then
+            git add -- "data/$TOPIC_ID/tv-broadcasts.json"
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Update TV broadcast registry $TOPIC_ID"
+            git push
+          fi
+
       # This marker is committed only after the publication push has
       # succeeded (or after successful no-report processing).
       - name: Mark archive delivery complete
