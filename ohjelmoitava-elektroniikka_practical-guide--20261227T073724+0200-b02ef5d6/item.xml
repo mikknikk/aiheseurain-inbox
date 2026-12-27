@@ -69,8 +69,8 @@ sensor:
       float fill = (empty_distance_m - id(distance_m).state) /
                    (empty_distance_m - full_distance_m) * 100.0f;
 
-      if (fill &lt; 0.0f) fill = 0.0f;
-      if (fill &gt; 100.0f) fill = 100.0f;
+      if (fill < 0.0f) fill = 0.0f;
+      if (fill > 100.0f) fill = 100.0f;
       return fill;
 
   - platform: template
