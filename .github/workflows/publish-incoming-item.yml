@@ -176,12 +176,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -- \
+            tasks/monitors.json \
             tasks/current-task.json \
             tasks/task-queue.json \
             tasks/completed-tasks.json
 
           if ! git diff --cached --quiet; then
-            git commit -m "Complete task $TASK_ID and advance queue"
+            git commit -m "Complete task $TASK_ID and reconcile queue"
             git push
           fi
 
