@@ -19,8 +19,8 @@
         "url": "https://areena.yle.fi"
       },
       "source_id": "1-78030651",
-      "available_from": "2026-09-11T00:00:00+03:00",
-      "available_until": "2027-03-10T23:59:00+02:00",
+      "available_from": null,
+      "available_until": null,
       "observed_at": "2026-12-28T06:54:36+02:00",
       "episode": "Kaudet 1–2 (16 jaksoa)",
       "urls": {
