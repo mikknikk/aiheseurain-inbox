@@ -3,9 +3,9 @@
   "topic_id": "tulevaisuus",
   "task_type_id": "bingo-monitor",
   "profile_id": "tulevaisuusbingo-2027",
-  "generated_at": "2027-01-02T11:38:00+02:00",
+  "generated_at": "2027-01-02T11:40:00+02:00",
   "period_start": null,
-  "period_end": "2027-01-02T11:38:00+02:00",
+  "period_end": "2027-01-02T11:40:00+02:00",
   "events": [
     {
       "event_id": "2027_01",
@@ -233,8 +233,8 @@
     {
       "event_id": "2027_13",
       "statement": "”Seuraamme tilannetta huolestuneena ja tuomitsemme teon jyrkästi.”",
-      "status": "open",
-      "assessment": "Avoin: Iranin ulkoministeriö julkaisi 2.1.2027 lausunnon, jossa se tuomitsi Yhdysvaltain ja Israelin toimet jyrkästi. Lausunnossa ei kuitenkaan esitetty samassa julkisessa kannanotossa ennusteen edellyttämää läheistä vastinetta myös tilanteen huolestuneena seuraamiselle. Pelkkä jyrkkä tuomitseminen ei täytä molempia ehtoja.",
+      "status": "candidate",
+      "assessment": "Ehdokas: Iranin ulkoministeriön 2.1.2027 julkaisemassa lausunnossa yhdistyvät jyrkkä tuomitseminen ja maininta alueen maiden huolesta sodan jatkumisesta. Sanamuoto on lähellä ennustetta, mutta huolestuneisuus esitetään alueen maiden tunteena eikä ulkoministeriön omana kannanottona. Siksi lausuntoa ei vielä hyväksytä toteutumiseksi; tarvitaan selkeämpi lausunto, jossa sama valtion tai kansainvälisen järjestön edustaja ilmaisee sekä huolensa että teon jyrkän tuomitsemisen.",
       "observed_at": "2027-01-02T11:38:00+02:00",
       "sources": [
         {
