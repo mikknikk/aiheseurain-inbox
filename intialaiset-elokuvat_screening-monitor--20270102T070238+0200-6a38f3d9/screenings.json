@@ -60,7 +60,7 @@
         }
       ],
       "observed_at": "2027-01-02T07:08:20+02:00",
-      "notes": "Finnkinon ajantasainen 2.1. ohjelmanäkymä ja Leffavuoron suora lippulinkki vahvistavat ajan 19.30 ja salin 9. Leffa-ajat listaa eri ajan 18.30; ristiriidassa oleva aika jätetään pois."
+      "notes": "Finnkinon 2.1. ohjelmanäkymä näyttää ajan 19.30 ja salin 9. Leffavuoron listauksessa on sama näytös ja suora Finnkinon lippulinkki."
     },
     {
       "screening_id": "75d163c4-e8f6-4bb0-a8ee-fe9c3c78e4f5",
@@ -116,7 +116,7 @@
         }
       ],
       "observed_at": "2027-01-02T07:08:20+02:00",
-      "notes": "Leffavuoro listaa ajan 20.00 ja salin 5 sekä linkittää suoraan Finnkinon lipunmyyntiin. Leffa-ajat näyttää eri ajan 19.00."
+      "notes": "Leffavuoro listaa ajan 20.00 ja salin 5 sekä linkittää suoraan Finnkinon lipunmyyntiin."
     },
     {
       "screening_id": "d6202817-90f8-463e-9aa7-8c8753300614",
